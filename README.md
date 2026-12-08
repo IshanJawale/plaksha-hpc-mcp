@@ -14,11 +14,10 @@ connects to the HPC only when a tool is used.
 [Uninstall](#uninstall) · [For the HPC team](#for-the-hpc-team-maintainers)
 
 ## Quick start
-1. Copy `.env.example` to `.env` and fill in the cluster hostname, port, aliases, and verified SSH
-   host key supplied by your HPC administrator. Keep `.env` private; it is ignored by Git.
-2. Connect to the network or VPN required by your HPC provider.
-3. In the `plaksha-hpc-mcp` folder run `powershell -ExecutionPolicy Bypass -File install.ps1`
-   (Windows) or `bash install.sh` (macOS / Linux). Enter your username and password once.
+1. Clone this repository and enter the `plaksha-hpc-mcp` folder.
+2. Copy `.env.example` to `.env` and fill in the connection settings from your HPC administrator.
+3. Connect to the required network or VPN, then run `install.ps1` on Windows or `install.sh` on
+   macOS / Linux.
 4. Restart your agent and ask: **"check my HPC jobs"**.
 
 ## Where it works
@@ -44,42 +43,42 @@ Tested so far on **Windows with Claude Code**. Please report how it goes elsewhe
 
 ## Install (one time)
 
-### 1. Download and check
-Get the zip only from the official HPC team location. Compare its fingerprint with the one the
-HPC team published (in `SHA256SUMS`). Run this in the folder holding the download:
+### 1. Clone the repository
+Clone it somewhere permanent because your agent will start the server from this folder:
 
-| System | Command |
-|---|---|
-| Windows (PowerShell) | `Get-FileHash plaksha-hpc-mcp.zip` (compare by eye; capital letters don't matter) |
-| Linux | `sha256sum -c SHA256SUMS` |
-| macOS | `shasum -a 256 -c SHA256SUMS` |
-
-If it doesn't match, don't install it. Download it again or ask the HPC team.
-
-### 2. Unzip somewhere permanent
-Use your home folder, not Downloads: the agent runs the server from wherever the folder is.
-
-```powershell
-Expand-Archive plaksha-hpc-mcp.zip -DestinationPath $HOME      # Windows (PowerShell)
-```
 ```bash
-unzip plaksha-hpc-mcp.zip -d ~                                 # macOS / Linux
+git clone https://github.com/IshanJawale/plaksha-hpc-mcp.git
+cd plaksha-hpc-mcp
 ```
-If you unzip by double-clicking, use the folder that directly contains `install.ps1`.
 
-### 3. Change your initial password
-Only if you haven't yet: connect to the host configured in `.env`, run `passwd`, then `exit`.
+### 2. Configure the connection
+Copy `.env.example` to `.env`. Edit `.env` and set the host, port, aliases, and SSH host key
+verified by your HPC administrator. The host key is public; never put your HPC password or private
+SSH key in `.env`. This file is excluded by Git and should stay on your computer.
 
-### 4. Run the installer
 **Windows** (PowerShell):
 ```powershell
-cd $HOME\plaksha-hpc-mcp
-powershell -ExecutionPolicy Bypass -File install.ps1
+Copy-Item .env.example .env
+notepad .env
 ```
 
 **macOS / Linux:**
 ```bash
-cd ~/plaksha-hpc-mcp
+cp .env.example .env
+nano .env
+```
+
+Connect to the network or VPN required by your HPC provider. If your account still has a temporary
+password, change it before continuing.
+
+### 3. Run the installer
+**Windows** (PowerShell):
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+**macOS / Linux:**
+```bash
 bash install.sh
 ```
 
@@ -95,17 +94,17 @@ normal. The installer:
 3. registers the server with Claude Code for all your projects (`claude mcp add --scope user`).
    Without Claude Code it prints the command instead; see [Other agents](#other-agents).
 
-### 5. Check it works
+### 4. Check it works
 Restart your agent, then ask **"check my HPC jobs"**. You should see a job list, which is empty if
 you have none. In Claude Code, `claude mcp list` should show `plaksha-hpc` as connected.
 
 Running the installer again is safe and asks nothing while the key still works. Changing your
 cluster password later does not affect it.
 
-**Upgrading from an earlier version:** copy these files over your old folder and run the
-installer. It uses your existing key to set up the new one and deletes the saved password. If it
-used your own `~/.ssh/id_ed25519` before, that key stays authorised on the cluster; remove it from
-`~/.ssh/authorized_keys` there if you don't want it.
+**Updating later:** run `git pull` from this folder, then run the installer again. It is safe to
+rerun and keeps your `.env` and existing SSH key. If an earlier version used your own
+`~/.ssh/id_ed25519`, that key stays authorised on the cluster; remove it from
+`~/.ssh/authorized_keys` there if you no longer want it.
 
 ## Other agents
 Run the installer first. Then give your agent the **full paths** of two files inside the folder:
@@ -308,8 +307,8 @@ settings, then delete this folder.
 - **Packages:** after editing `requirements.txt`, regenerate the lock:
   `uv pip compile requirements.txt --universal --python-version 3.10 --generate-hashes -o requirements.lock`
 - **Tests:** `.venv/Scripts/python -m unittest discover -s tests` (macOS/Linux: `.venv/bin/python`).
-- **Release:** publish the zip in one official place, and post its fingerprint somewhere separate
-  too. Rebuild `SHA256SUMS` every time the zip is rebuilt.
+- **Release:** publish tagged repository releases. Never include a local `.env`, `config.json`,
+  virtual environment, or private SSH key.
 - **Cluster side:** only the cluster can truly enforce limits (login node CPU limits per user,
   QOS job and credit limits). Also publish a data policy for AI agents, and make sure initial
   passwords are not predictable.
