@@ -1,0 +1,6 @@
+# Personal, machine-specific files -- never share these
+config.json
+known_hosts
+.env
+.venv/
+__pycache__/
